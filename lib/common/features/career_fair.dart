@@ -188,6 +188,39 @@ class _CareerFairDirectoryState extends State<CareerFairDirectory> {
   List<CareerFairCompany> companyList = [];
   Map<String, bool> sectorButtonStates = {};
 
+  DateTime? _parseFairDate(String value) {
+    final match = RegExp(r'^([A-Za-z]+) (\d{1,2}), (\d{4})$')
+        .firstMatch(value);
+    if (match == null) return null;
+
+    const months = {
+      'january': 1,
+      'february': 2,
+      'march': 3,
+      'april': 4,
+      'may': 5,
+      'june': 6,
+      'july': 7,
+      'august': 8,
+      'september': 9,
+      'october': 10,
+      'november': 11,
+      'december': 12,
+    };
+
+    final month = months[match.group(1)!.toLowerCase()];
+    if (month == null) return null;
+
+    final day = int.parse(match.group(2)!);
+    final year = int.parse(match.group(3)!);
+    final date = DateTime(year, month, day);
+    if (date.year != year || date.month != month || date.day != day) {
+      return null;
+    }
+
+    return date;
+  }
+
   Future<List<CareerFairCompany>> fetchDataFromFirestore() async {
     final List<CareerFairCompany> companies = [];
 
@@ -199,9 +232,18 @@ class _CareerFairDirectoryState extends State<CareerFairDirectory> {
       
       final QuerySnapshot querySnapshot =
           await firestore.collection('careerFairCompanies').get();
-      ErrorLogger.logInfo('Career Fair', 'Fetched ${querySnapshot.size} companies from Firestore');
+      ErrorLogger.logInfo(
+        'Career Fair',
+        'Fetched ${querySnapshot.size} companies from Firestore',
+      );
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
       for (final doc in querySnapshot.docs) {
-        companies.add(CareerFairCompany.fromDocument(doc));
+        final company = CareerFairCompany.fromDocument(doc);
+        final fairDate = _parseFairDate(company.days);
+        if (fairDate != null && !fairDate.isBefore(today)) {
+          companies.add(company);
+        }
       }
     } catch (e) {
       // Handle any errors that occur
@@ -361,6 +403,15 @@ class _CareerFairDirectoryState extends State<CareerFairDirectory> {
                     return const Center(
                       child: CircularProgressIndicator(
                         color: AppColors.welcomeLightYellow,
+                      ),
+                    );
+                  }
+
+                  if (companyList.isEmpty) {
+                    return const Center(
+                      child: Text(
+                        'No companies found. Check again later for updated information on upcoming career fairs',
+                        style: TextStyle(color: Colors.white),
                       ),
                     );
                   }
