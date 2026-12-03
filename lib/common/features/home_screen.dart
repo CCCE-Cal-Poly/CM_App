@@ -34,7 +34,10 @@ HashMap<DateTime, List<CalEvent>> getEventsGroupedByDate(
       return value;
     }, ifAbsent: () => [event]);
   }
-
+  ErrorLogger.logInfo(
+      'HomeScreen',
+      'Events grouped by date: ${events.length} unique dates from '
+          '${provider.allEvents.length} events');
   return events;
 }
 
@@ -80,14 +83,21 @@ class CalendarScreenState extends State<HomeScreen> {
     super.initState();
     _focusedMonth = _focusedDay.month;
     _focusedYear = _focusedDay.year;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final provider = Provider.of<EventProvider>(context, listen: false);
-      if (provider.isLoaded) {
-        setState(() {
-          eventMap = getEventsGroupedByDate(provider);
-        });
-      }
-    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final provider = Provider.of<EventProvider>(context);
+    ErrorLogger.logInfo(
+        'HomeScreen',
+        'Provider state in didChangeDependencies: loaded=${provider.isLoaded}, '
+            'events=${provider.allEvents.length}');
+    if (provider.isLoaded) {
+      ErrorLogger.logInfo(
+          'HomeScreen', 'EventProvider loaded, grouping events by date');
+      eventMap = getEventsGroupedByDate(provider);
+    }
   }
 
   Future<void> _handleEventTap(CalEvent event) async {

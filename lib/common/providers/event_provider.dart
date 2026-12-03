@@ -22,8 +22,10 @@ class EventProvider extends ChangeNotifier {
 
   Future<void> _initializeAsync() async {
     await Future.delayed(const Duration(milliseconds: 50));
+    ErrorLogger.logInfo(
+        'EventProvider', 'Build marker: realtime listener startup is disabled');
     fetchAllEvents();
-    startRealtimeListening();
+    // startRealtimeListening();
   }
 
   List<CalEvent> getEventsByType(String type) =>
