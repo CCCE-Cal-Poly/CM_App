@@ -43,25 +43,20 @@ class CalEvent {
   String? companyId;
   DateTime? updatedAt;
   InfoSessionData? isd;
+  Map<String, dynamic>? recurrence;
   InterviewBlockData? ibd; // Set when eventType == kInterviewBlockEventType
   String? companyName; // Company display name for interview blocks
   String? seriesId; // Parent series ID if this is a recurring instance
   bool isInstance; // True if this is a generated occurrence instance
 
+  String? sessionType; // For ASC 2026 events, e.g. Pre-conference session(Wed), Poster display*(Thursday), Paper presentation(Thursday/Friday), Keynote address etc.
+  String? presenters; // For ASC 2026 events, e.g. list of presenter names for poster/paper sessions
+  String? description; // For ASC 2026 events, the description field provided by the organizers
   String?
-      sessionType; // For ASC 2026 events, e.g. Pre-conference session(Wed), Poster display*(Thursday), Paper presentation(Thursday/Friday), Keynote address etc.
-  String?
-      presenters; // For ASC 2026 events, e.g. list of presenter names for poster/paper sessions
-  String?
-      description; // For ASC 2026 events, the description field provided by the organizers
-  String?
-      topic; // For ASC 2026 events, the topic field provided by the organizers
-  String?
-      moderator; // For ASC 2026 events, the moderator field provided by the organizers (if any)
-  String?
-      presentationLink; // For ASC 2026 events, URL/gs:// link/storage path for the associated presentation
-  String?
-      paperPDFLink; // For ASC 2026 events, URL/gs:// link/storage path for the associated paper PDF (if any)
+  topic; // For ASC 2026 events, the topic field provided by the organizers
+  String? moderator; // For ASC 2026 events, the moderator field provided by the organizers (if any)
+  String? presentationLink; // For ASC 2026 events, URL/gs:// link/storage path for the associated presentation
+  String? paperPDFLink; // For ASC 2026 events, URL/gs:// link/storage path for the associated paper PDF (if any)
   int? paperNumber;
   int? track;
 
@@ -77,6 +72,7 @@ class CalEvent {
     this.companyId,
     this.updatedAt,
     this.isd,
+    this.recurrence,
     this.ibd,
     this.companyName,
     this.seriesId,
@@ -121,10 +117,13 @@ class CalEvent {
           ? data["endTime"].toDate()
           : start.add(const Duration(hours: 1));
 
-      final updatedAt =
-          data["updatedAt"] is Timestamp ? data["updatedAt"].toDate() : null;
-
-      // final recurrence = data["recurrence"] ? null
+      final updatedAt = data["updatedAt"] is Timestamp
+          ? data["updatedAt"].toDate()
+          : null;
+      final rawRecurrence = data["recurrence"];
+      final recurrence = rawRecurrence is Map
+          ? Map<String, dynamic>.from(rawRecurrence)
+          : null;
 
       return CalEvent(
         id: doc.id,
@@ -138,6 +137,7 @@ class CalEvent {
         companyId: null,
         updatedAt: updatedAt,
         isd: null,
+        recurrence: recurrence,
         seriesId: data["seriesId"],
         isInstance: data["isInstance"] == true,
       );
@@ -152,49 +152,54 @@ class CalEvent {
           ? data["endTime"].toDate()
           : start.add(const Duration(hours: 1));
 
-      final updatedAt =
-          data["updatedAt"] is Timestamp ? data["updatedAt"].toDate() : null;
+      final updatedAt = data["updatedAt"] is Timestamp
+          ? data["updatedAt"].toDate()
+          : null;
 
       final sessionType = data["sessionType"] ?? "";
       final presenters = data["presenters"] ?? "";
       final description = data["description"] ?? "";
       final topic = data["topic"] ?? "";
       final moderator = data["moderator"] ?? "";
-      final presentationLink = data["presentationLink"] ??
+      final presentationLink =
+          data["presentationLink"] ??
           data["presentationUrl"] ??
           data["presentation"] ??
           "";
-      final paperPDFLink = data["paperPDFLink"] ??
+      final paperPDFLink =
+          data["paperPDFLink"] ??
           data["paperPdfLink"] ??
           data["paperLink"] ??
           "";
-      final paperNumber =
-          data["paperNumber"] is int ? data["paperNumber"] : null;
+      final paperNumber = data["paperNumber"] is int
+          ? data["paperNumber"]
+          : null;
       final track = data["track"] is int ? data["track"] : null;
 
       return CalEvent(
-          id: doc.id,
-          eventName: eventName,
-          startTime: start,
-          endTime: end,
-          eventLocation: data["mainLocation"] ?? data["eventLocation"] ?? "",
-          eventType: eventType,
-          logo: data.containsKey("logo") ? data["logo"] : null,
-          status: data["Status"] ?? data["status"] ?? "pending",
-          companyId: null,
-          updatedAt: updatedAt,
-          isd: null,
-          seriesId: null,
-          isInstance: data["isInstance"] == true,
-          sessionType: sessionType,
-          presenters: presenters,
-          description: description,
-          topic: topic,
-          presentationLink: presentationLink,
-          paperPDFLink: paperPDFLink,
-          paperNumber: paperNumber,
-          track: track,
-          moderator: moderator);
+        id: doc.id,
+        eventName: eventName,
+        startTime: start,
+        endTime: end,
+        eventLocation: data["mainLocation"] ?? data["eventLocation"] ?? "",
+        eventType: eventType,
+        logo: data.containsKey("logo") ? data["logo"] : null,
+        status: data["Status"] ?? data["status"] ?? "pending",
+        companyId: null,
+        updatedAt: updatedAt,
+        isd: null,
+        seriesId: null,
+        isInstance: data["isInstance"] == true,
+        sessionType: sessionType,
+        presenters: presenters,
+        description: description,
+        topic: topic,
+        presentationLink: presentationLink,
+        paperPDFLink: paperPDFLink,
+        paperNumber: paperNumber,
+        track: track,
+        moderator: moderator,
+      );
     } else if (eventType == kInterviewBlockEventType) {
       final start = (data["startTime"] is Timestamp)
           ? data["startTime"].toDate()
@@ -204,17 +209,19 @@ class CalEvent {
           ? data["endTime"].toDate()
           : start.add(const Duration(hours: 1));
 
-      final updatedAt =
-          data["updatedAt"] is Timestamp ? data["updatedAt"].toDate() : null;
+      final updatedAt = data["updatedAt"] is Timestamp
+          ? data["updatedAt"].toDate()
+          : null;
 
       final company = (data["company"] ?? "").toString();
       final logo = data["logo"];
 
       return CalEvent(
         id: doc.id,
-        eventName: (data["eventName"] ??
-                (company.isNotEmpty ? "$company Interviews" : "Interviews"))
-            .toString(),
+        eventName:
+            (data["eventName"] ??
+                    (company.isNotEmpty ? "$company Interviews" : "Interviews"))
+                .toString(),
         startTime: start,
         endTime: end,
         eventLocation: (data["mainLocation"] ?? data["eventLocation"] ?? "")
@@ -229,9 +236,11 @@ class CalEvent {
       );
     } else {
       // Info session - support both new (companyId) and legacy (company name) approaches
-      String openPositions =
-          data["isHiring"] == "No" ? "" : (data["position"] ?? "");
-      String? theLogo = data.containsKey("logo") &&
+      String openPositions = data["isHiring"] == "No"
+          ? ""
+          : (data["position"] ?? "");
+      String? theLogo =
+          data.containsKey("logo") &&
               data["logo"] != null &&
               data["logo"].toString().isNotEmpty
           ? data["logo"]
@@ -247,8 +256,9 @@ class CalEvent {
           ? data["endTime"].toDate()
           : start.add(const Duration(hours: 1));
 
-      final updatedAt =
-          data["updatedAt"] is Timestamp ? data["updatedAt"].toDate() : null;
+      final updatedAt = data["updatedAt"] is Timestamp
+          ? data["updatedAt"].toDate()
+          : null;
 
       return CalEvent(
         id: doc.id,
@@ -300,7 +310,8 @@ class CalEvent {
       status: data['Status'] ?? 'pending',
       sessionType: data['sessionType'] ?? '',
       presenters: data['presenters'] ?? '',
-      presentationLink: data['presentationLink'] ??
+      presentationLink:
+          data['presentationLink'] ??
           data['presentationUrl'] ??
           data['presentation'] ??
           '',
@@ -413,9 +424,7 @@ class InfoSessionItem extends StatelessWidget {
           borderRadius: BorderRadius.zero,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(
-                alpha: 0.2,
-              ),
+              color: Colors.black.withValues(alpha: 0.2),
               spreadRadius: 1,
               blurRadius: 2,
               offset: const Offset(0, 2),
@@ -473,9 +482,7 @@ class AscEventItem extends StatelessWidget {
           borderRadius: BorderRadius.zero,
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(
-                alpha: 0.2,
-              ),
+              color: Colors.black.withValues(alpha: 0.2),
               spreadRadius: 1,
               blurRadius: 2,
               offset: const Offset(0, 2),
@@ -490,10 +497,7 @@ class AscEventItem extends StatelessWidget {
           child: Column(
             children: [
               ListTile(
-                leading: ascImage(
-                  screenWidth * .1,
-                  screenWidth * .1,
-                ),
+                leading: ascImage(screenWidth * .1, screenWidth * .1),
                 title: AutoSizeText(
                   ascEvent.eventName,
                   style: const TextStyle(
@@ -506,7 +510,8 @@ class AscEventItem extends StatelessWidget {
                   maxLines: 2,
                 ),
                 subtitle: Text(
-                    "${ascEvent.sessionType ?? ""}\n${_getTimeAsString(ascEvent.startTime)} "),
+                  "${ascEvent.sessionType ?? ""}\n${_getTimeAsString(ascEvent.startTime)} ",
+                ),
               ),
             ],
           ),
@@ -515,7 +520,7 @@ class AscEventItem extends StatelessWidget {
     );
   }
 
-//${ascEvent.startTime.month}/${ascEvent.startTime.day}/${ascEvent.startTime.year} • ${ascEvent.startTime.hour % 12 == 0 ? 12 : ascEvent.startTime.hour % 12}:${ascEvent.startTime.minute.toString().padLeft(2, '0')} ${ascEvent.startTime.hour < 12 ? 'AM' : 'PM'}
+  //${ascEvent.startTime.month}/${ascEvent.startTime.day}/${ascEvent.startTime.year} • ${ascEvent.startTime.hour % 12 == 0 ? 12 : ascEvent.startTime.hour % 12}:${ascEvent.startTime.minute.toString().padLeft(2, '0')} ${ascEvent.startTime.hour < 12 ? 'AM' : 'PM'}
   _getTimeAsString(DateTime time) {
     final month = time.month.toString();
     final day = time.day.toString();
@@ -582,20 +587,24 @@ class _InfoSessionPopUpState extends State<InfoSessionPopUp> {
 
   Future<void> _launchUriOrCopy(Uri uri, String fallbackLabel) async {
     try {
-      final launched =
-          await launchUrl(uri, mode: LaunchMode.externalApplication);
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
       if (!launched) {
         await Clipboard.setData(ClipboardData(text: uri.toString()));
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('$fallbackLabel copied to clipboard')));
+          SnackBar(content: Text('$fallbackLabel copied to clipboard')),
+        );
       }
     } catch (e) {
       try {
         await Clipboard.setData(ClipboardData(text: uri.toString()));
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('$fallbackLabel copied to clipboard')));
+          SnackBar(content: Text('$fallbackLabel copied to clipboard')),
+        );
       } catch (_) {}
     }
   }
@@ -609,10 +618,14 @@ class _InfoSessionPopUpState extends State<InfoSessionPopUp> {
   Widget build(BuildContext context) {
     double screenHeight = MediaQuery.of(context).size.height;
     double screenWidth = MediaQuery.of(context).size.width;
-    final hiring = (widget.infoSession.isd?.openPositions != null &&
+    final hiring =
+        (widget.infoSession.isd?.openPositions != null &&
         widget.infoSession.isd!.openPositions!.trim().isNotEmpty);
-    final interviewBlocks = upcomingInterviewBlocksFor(widget.infoSession,
-        context.watch<EventProvider>().allEvents, DateTime.now());
+    final interviewBlocks = upcomingInterviewBlocksFor(
+      widget.infoSession,
+      context.watch<EventProvider>().allEvents,
+      DateTime.now(),
+    );
     return Scaffold(
       backgroundColor: AppColors.calPolyGreen,
       body: ListView(
@@ -687,81 +700,98 @@ class _InfoSessionPopUpState extends State<InfoSessionPopUp> {
                             ),
                             SizedBox(height: screenHeight * .0015),
                             // Show event time (start - end)
-                            Builder(builder: (context) {
-                              final start = widget.infoSession.startTime;
-                              final end = widget.infoSession.endTime;
-                              String formatTime(DateTime d) {
-                                final hour =
-                                    d.hour % 12 == 0 ? 12 : d.hour % 12;
-                                final minute =
-                                    d.minute.toString().padLeft(2, '0');
-                                final ampm = d.hour < 12 ? 'AM' : 'PM';
-                                return '$hour:$minute $ampm';
-                              }
+                            Builder(
+                              builder: (context) {
+                                final start = widget.infoSession.startTime;
+                                final end = widget.infoSession.endTime;
+                                String formatTime(DateTime d) {
+                                  final hour = d.hour % 12 == 0
+                                      ? 12
+                                      : d.hour % 12;
+                                  final minute = d.minute.toString().padLeft(
+                                    2,
+                                    '0',
+                                  );
+                                  final ampm = d.hour < 12 ? 'AM' : 'PM';
+                                  return '$hour:$minute $ampm';
+                                }
 
-                              String formatDate(DateTime d) =>
-                                  '${d.month}/${d.day}/${d.year}';
-                              final when =
-                                  '${formatDate(start)} • ${formatTime(start)} - ${formatTime(end)}';
-                              return Column(
-                                children: [
-                                  Text(
-                                    when,
-                                    style: const TextStyle(
-                                        color: Colors.black87, fontSize: 14),
-                                  ),
-                                  SizedBox(height: screenHeight * 0.006),
-                                  if (widget
-                                      .infoSession.eventLocation.isNotEmpty)
+                                String formatDate(DateTime d) =>
+                                    '${d.month}/${d.day}/${d.year}';
+                                final when =
+                                    '${formatDate(start)} • ${formatTime(start)} - ${formatTime(end)}';
+                                return Column(
+                                  children: [
                                     Text(
-                                      widget.infoSession.eventLocation,
+                                      when,
                                       style: const TextStyle(
-                                          color: Colors.black87, fontSize: 14),
-                                    ),
-                                  if (widget
-                                      .infoSession.eventLocation.isNotEmpty)
-                                    SizedBox(height: screenHeight * 0.006),
-                                  if ((widget.infoSession.isd?.website ?? '')
-                                      .isNotEmpty)
-                                    InkWell(
-                                      onTap: () {
-                                        final uri = Uri.tryParse(
-                                            widget.infoSession.isd!.website!);
-                                        if (uri != null)
-                                          _launchUriOrCopy(uri, 'Website');
-                                      },
-                                      onLongPress: () => _copyToClipboard(
-                                          'Website',
-                                          widget.infoSession.isd!.website!),
-                                      child: Text(
-                                        widget.infoSession.isd!.website!,
-                                        style: const TextStyle(
-                                          color: Colors.blue,
-                                          decoration: TextDecoration.underline,
-                                          fontWeight: FontWeight.w400,
-                                          fontSize: 13,
-                                        ),
+                                        color: Colors.black87,
+                                        fontSize: 14,
                                       ),
                                     ),
-                                ],
-                              );
-                            }),
+                                    SizedBox(height: screenHeight * 0.006),
+                                    if (widget
+                                        .infoSession
+                                        .eventLocation
+                                        .isNotEmpty)
+                                      Text(
+                                        widget.infoSession.eventLocation,
+                                        style: const TextStyle(
+                                          color: Colors.black87,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    if (widget
+                                        .infoSession
+                                        .eventLocation
+                                        .isNotEmpty)
+                                      SizedBox(height: screenHeight * 0.006),
+                                    if ((widget.infoSession.isd?.website ?? '')
+                                        .isNotEmpty)
+                                      InkWell(
+                                        onTap: () {
+                                          final uri = Uri.tryParse(
+                                            widget.infoSession.isd!.website!,
+                                          );
+                                          if (uri != null)
+                                            _launchUriOrCopy(uri, 'Website');
+                                        },
+                                        onLongPress: () => _copyToClipboard(
+                                          'Website',
+                                          widget.infoSession.isd!.website!,
+                                        ),
+                                        child: Text(
+                                          widget.infoSession.isd!.website!,
+                                          style: const TextStyle(
+                                            color: Colors.blue,
+                                            decoration:
+                                                TextDecoration.underline,
+                                            fontWeight: FontWeight.w400,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
                             Padding(
-                              padding:
-                                  EdgeInsets.only(top: screenHeight * 0.015),
+                              padding: EdgeInsets.only(
+                                top: screenHeight * 0.015,
+                              ),
                               child: ElevatedButton(
                                 onPressed: () {
                                   setState(() {
-                                    if (context
-                                        .read<AppState>()
-                                        .isCheckedIn(widget.infoSession)) {
-                                      context
-                                          .read<AppState>()
-                                          .checkOutOf(widget.infoSession);
+                                    if (context.read<AppState>().isCheckedIn(
+                                      widget.infoSession,
+                                    )) {
+                                      context.read<AppState>().checkOutOf(
+                                        widget.infoSession,
+                                      );
                                     } else {
-                                      context
-                                          .read<AppState>()
-                                          .checkInto(widget.infoSession);
+                                      context.read<AppState>().checkInto(
+                                        widget.infoSession,
+                                      );
                                     }
                                   });
                                 },
@@ -770,9 +800,10 @@ class _InfoSessionPopUpState extends State<InfoSessionPopUp> {
                                     screenWidth * 0.5,
                                     screenHeight * 0.05,
                                   ),
-                                  backgroundColor: context
-                                          .watch<AppState>()
-                                          .isCheckedIn(widget.infoSession)
+                                  backgroundColor:
+                                      context.watch<AppState>().isCheckedIn(
+                                        widget.infoSession,
+                                      )
                                       ? Colors.grey
                                       : AppColors.calPolyGreen,
                                   shape: const RoundedRectangleBorder(
@@ -783,14 +814,17 @@ class _InfoSessionPopUpState extends State<InfoSessionPopUp> {
                                     vertical: screenHeight * .008,
                                   ),
                                 ),
-                                child: context
-                                        .watch<AppState>()
-                                        .isCheckedIn(widget.infoSession)
+                                child:
+                                    context.watch<AppState>().isCheckedIn(
+                                      widget.infoSession,
+                                    )
                                     ? const Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(Icons.check,
-                                              color: Colors.black),
+                                          Icon(
+                                            Icons.check,
+                                            color: Colors.black,
+                                          ),
                                           SizedBox(width: 6),
                                           Text(
                                             'CHECKED IN',
@@ -814,64 +848,90 @@ class _InfoSessionPopUpState extends State<InfoSessionPopUp> {
                             ),
 
                             // In-app interview sign-up (replaces Microsoft Bookings)
-                            ...interviewBlocks.map((block) => Padding(
-                                  padding:
-                                      EdgeInsets.only(top: screenHeight * 0.01),
-                                  child: TextButton.icon(
-                                    icon: const Icon(Icons.event_available,
-                                        size: 18),
-                                    label: Text(interviewBlocks.length == 1
+                            ...interviewBlocks.map(
+                              (block) => Padding(
+                                padding: EdgeInsets.only(
+                                  top: screenHeight * 0.01,
+                                ),
+                                child: TextButton.icon(
+                                  icon: const Icon(
+                                    Icons.event_available,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    interviewBlocks.length == 1
                                         ? 'Sign up for an interview'
-                                        : 'Sign up for an interview (${DateFormat('EEE, MMM d').format(block.startTime)})'),
-                                    onPressed: () => Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (_) =>
-                                            InterviewSignUpScreen(block: block),
-                                      ),
+                                        : 'Sign up for an interview (${DateFormat('EEE, MMM d').format(block.startTime)})',
+                                  ),
+                                  onPressed: () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          InterviewSignUpScreen(block: block),
                                     ),
                                   ),
-                                )),
+                                ),
+                              ),
+                            ),
                             // Legacy Bookings link, only when no in-app block exists
                             if (interviewBlocks.isEmpty &&
                                 (widget.infoSession.isd?.interviewLink ?? '')
                                     .isNotEmpty)
                               Padding(
-                                padding:
-                                    EdgeInsets.only(top: screenHeight * 0.01),
+                                padding: EdgeInsets.only(
+                                  top: screenHeight * 0.01,
+                                ),
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     TextButton.icon(
                                       icon: const Icon(Icons.link, size: 18),
-                                      label: const Text('Schedule an interview'),
+                                      label: const Text(
+                                        'Schedule an interview',
+                                      ),
                                       onPressed: () async {
                                         final link = widget
-                                            .infoSession.isd!.interviewLink!;
+                                            .infoSession
+                                            .isd!
+                                            .interviewLink!;
                                         final uri = Uri.tryParse(link);
                                         if (uri != null) {
                                           await _launchUriOrCopy(
-                                              uri, 'Interview link');
+                                            uri,
+                                            'Interview link',
+                                          );
                                         } else {
                                           // fallback: copy to clipboard
                                           await Clipboard.setData(
-                                              ClipboardData(text: link));
+                                            ClipboardData(text: link),
+                                          );
                                           if (mounted)
                                             ScaffoldMessenger.of(context)
-                                                .showSnackBar(const SnackBar(
+                                                .showSnackBar(
+                                                  const SnackBar(
                                                     content: Text(
-                                                        'Interview link copied to clipboard')));
+                                                      'Interview link copied to clipboard',
+                                                    ),
+                                                  ),
+                                                );
                                         }
                                       },
                                       onLongPress: () async {
                                         final link = widget
-                                            .infoSession.isd!.interviewLink!;
+                                            .infoSession
+                                            .isd!
+                                            .interviewLink!;
                                         await Clipboard.setData(
-                                            ClipboardData(text: link));
+                                          ClipboardData(text: link),
+                                        );
                                         if (mounted)
                                           ScaffoldMessenger.of(context)
-                                              .showSnackBar(const SnackBar(
+                                              .showSnackBar(
+                                                const SnackBar(
                                                   content: Text(
-                                                      'Interview link copied to clipboard')));
+                                                    'Interview link copied to clipboard',
+                                                  ),
+                                                ),
+                                              );
                                       },
                                     ),
                                   ],
@@ -888,8 +948,10 @@ class _InfoSessionPopUpState extends State<InfoSessionPopUp> {
                 right: screenWidth * 0.06,
                 top: screenHeight * 0.02,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: hiring ? Colors.green : Colors.grey,
                     borderRadius: BorderRadius.zero,
@@ -897,9 +959,10 @@ class _InfoSessionPopUpState extends State<InfoSessionPopUp> {
                   child: Text(
                     hiring ? 'HIRING' : 'NOT HIRING',
                     style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold),
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ),
@@ -946,21 +1009,31 @@ class _InfoSessionPopUpState extends State<InfoSessionPopUp> {
                             if ((widget.infoSession.isd?.recruiterEmail ?? '')
                                 .isNotEmpty)
                               GestureDetector(
-                                onLongPress: () => _copyToClipboard('Email',
-                                    widget.infoSession.isd!.recruiterEmail!),
+                                onLongPress: () => _copyToClipboard(
+                                  'Email',
+                                  widget.infoSession.isd!.recruiterEmail!,
+                                ),
                                 child: Padding(
-                                  padding:
-                                      const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                                  padding: const EdgeInsets.fromLTRB(
+                                    12,
+                                    4,
+                                    12,
+                                    8,
+                                  ),
                                   child: Row(
                                     children: [
                                       Expanded(
                                         child: InkWell(
-                                          onTap: () => _openEmailOrCopy(widget
-                                              .infoSession
-                                              .isd!
-                                              .recruiterEmail!),
+                                          onTap: () => _openEmailOrCopy(
+                                            widget
+                                                .infoSession
+                                                .isd!
+                                                .recruiterEmail!,
+                                          ),
                                           child: Text(
-                                            widget.infoSession.isd!
+                                            widget
+                                                .infoSession
+                                                .isd!
                                                 .recruiterEmail!,
                                             style: const TextStyle(
                                               color: AppColors.darkGoldText,
@@ -974,15 +1047,22 @@ class _InfoSessionPopUpState extends State<InfoSessionPopUp> {
                                       ),
                                       IconButton(
                                         icon: const Icon(Icons.email_outlined),
-                                        onPressed: () => _openEmailOrCopy(widget
-                                            .infoSession.isd!.recruiterEmail!),
+                                        onPressed: () => _openEmailOrCopy(
+                                          widget
+                                              .infoSession
+                                              .isd!
+                                              .recruiterEmail!,
+                                        ),
                                       ),
                                       IconButton(
                                         icon: const Icon(Icons.copy, size: 18),
                                         onPressed: () => _copyToClipboard(
-                                            'Email',
-                                            widget.infoSession.isd!
-                                                .recruiterEmail!),
+                                          'Email',
+                                          widget
+                                              .infoSession
+                                              .isd!
+                                              .recruiterEmail!,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -1009,59 +1089,83 @@ class _InfoSessionPopUpState extends State<InfoSessionPopUp> {
                       ),
                     ),
                     const SizedBox(height: 5),
-                    Builder(builder: (_) {
-                      final raw = widget.infoSession.isd?.openPositions ?? '';
-                      final items = raw
-                          .split('|')
-                          .map((s) => s.trim())
-                          .where((s) => s.isNotEmpty)
-                          .toList();
-                      if (items.isEmpty) {
-                        return const Text('No Position Info',
-                            style:
-                                TextStyle(color: Colors.white, fontSize: 14.0));
-                      }
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: items
-                            .map((p) => Padding(
+                    Builder(
+                      builder: (_) {
+                        final raw = widget.infoSession.isd?.openPositions ?? '';
+                        final items = raw
+                            .split('|')
+                            .map((s) => s.trim())
+                            .where((s) => s.isNotEmpty)
+                            .toList();
+                        if (items.isEmpty) {
+                          return const Text(
+                            'No Position Info',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 14.0,
+                            ),
+                          );
+                        }
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: items
+                              .map(
+                                (p) => Padding(
                                   padding: const EdgeInsets.only(bottom: 6.0),
-                                  child: Text(p,
-                                      style: const TextStyle(
-                                          color: Colors.white, fontSize: 14.0)),
-                                ))
-                            .toList(),
-                      );
-                    }),
+                                  child: Text(
+                                    p,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 14.0,
+                                    ),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                        );
+                      },
+                    ),
                     const SizedBox(height: 4),
                     const Divider(),
                     const SizedBox(height: 4),
-                    Builder(builder: (_) {
-                      final rawLoc = widget.infoSession.isd?.jobLocations ?? '';
-                      final locs = rawLoc
-                          .split('|')
-                          .map((s) => s.trim())
-                          .where((s) => s.isNotEmpty)
-                          .toList();
-                      if (locs.isEmpty) return const SizedBox.shrink();
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Location(s)',
+                    Builder(
+                      builder: (_) {
+                        final rawLoc =
+                            widget.infoSession.isd?.jobLocations ?? '';
+                        final locs = rawLoc
+                            .split('|')
+                            .map((s) => s.trim())
+                            .where((s) => s.isNotEmpty)
+                            .toList();
+                        if (locs.isEmpty) return const SizedBox.shrink();
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Location(s)',
                               style: TextStyle(
-                                  color: AppColors.lightGold,
-                                  fontSize: 18.0,
-                                  fontWeight: FontWeight.w500)),
-                          const SizedBox(height: 6),
-                          ...locs.map((l) => Padding(
+                                color: AppColors.lightGold,
+                                fontSize: 18.0,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            ...locs.map(
+                              (l) => Padding(
                                 padding: const EdgeInsets.only(bottom: 4.0),
-                                child: Text(l,
-                                    style: const TextStyle(
-                                        color: Colors.white, fontSize: 14.0)),
-                              )),
-                        ],
-                      );
-                    }),
+                                child: Text(
+                                  l,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14.0,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ],
                 ),
               ],
@@ -1077,11 +1181,8 @@ class ascEventPopUp extends StatefulWidget {
   final CalEvent ascEvent;
   final VoidCallback onClose;
 
-  const ascEventPopUp({
-    required this.ascEvent,
-    required this.onClose,
-    Key? key,
-  }) : super(key: key);
+  const ascEventPopUp({required this.ascEvent, required this.onClose, Key? key})
+    : super(key: key);
 
   @override
   _AscEventPopUpState createState() => _AscEventPopUpState();
@@ -1102,16 +1203,12 @@ class _AscEventPopUpState extends State<ascEventPopUp> {
       // REMOVED 'await' here. The ref is created locally/instantly.
       final ref = FirebaseStorage.instance.ref().child(path);
 
-      return PdfItem(
-        name: ref.name,
-        reference: ref,
-      );
+      return PdfItem(name: ref.name, reference: ref);
     } catch (e) {
       ErrorLogger.logError('PdfViewerPage', 'Error fetching PDFs', error: e);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to load PDF')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Failed to load PDF')));
       }
       throw Exception('Failed to load PDF');
     }
@@ -1194,67 +1291,85 @@ class _AscEventPopUpState extends State<ascEventPopUp> {
                             ),
                             SizedBox(height: screenHeight * .0015),
                             // Show event time (start - end)
-                            Builder(builder: (context) {
-                              final start = widget.ascEvent.startTime;
-                              final end = widget.ascEvent.endTime;
-                              String formatTime(DateTime d) {
-                                final hour =
-                                    d.hour % 12 == 0 ? 12 : d.hour % 12;
-                                final minute =
-                                    d.minute.toString().padLeft(2, '0');
-                                final ampm = d.hour < 12 ? 'AM' : 'PM';
-                                return '$hour:$minute $ampm';
-                              }
+                            Builder(
+                              builder: (context) {
+                                final start = widget.ascEvent.startTime;
+                                final end = widget.ascEvent.endTime;
+                                String formatTime(DateTime d) {
+                                  final hour = d.hour % 12 == 0
+                                      ? 12
+                                      : d.hour % 12;
+                                  final minute = d.minute.toString().padLeft(
+                                    2,
+                                    '0',
+                                  );
+                                  final ampm = d.hour < 12 ? 'AM' : 'PM';
+                                  return '$hour:$minute $ampm';
+                                }
 
-                              String formatDate(DateTime d) =>
-                                  '${d.month}/${d.day}/${d.year}';
-                              final when =
-                                  '${formatDate(start)} • ${formatTime(start)} - ${formatTime(end)}';
-                              return Column(
-                                children: [
-                                  Text(
-                                    when,
-                                    style: const TextStyle(
-                                        color: Colors.black87, fontSize: 14),
-                                  ),
-                                  SizedBox(height: screenHeight * 0.006),
-                                  if (widget.ascEvent.topic != null &&
-                                      widget.ascEvent.topic!.isNotEmpty)
+                                String formatDate(DateTime d) =>
+                                    '${d.month}/${d.day}/${d.year}';
+                                final when =
+                                    '${formatDate(start)} • ${formatTime(start)} - ${formatTime(end)}';
+                                return Column(
+                                  children: [
                                     Text(
-                                      "Track ${widget.ascEvent.track == null ? '' : widget.ascEvent.track!}: ${widget.ascEvent.topic!}",
+                                      when,
                                       style: const TextStyle(
-                                          color: Colors.black87, fontSize: 14),
-                                      textAlign: TextAlign.center,
+                                        color: Colors.black87,
+                                        fontSize: 14,
+                                      ),
                                     ),
-                                  SizedBox(height: screenHeight * 0.006),
-                                  if (widget.ascEvent.eventLocation.isNotEmpty)
-                                    Text(
-                                      "Location: " +
-                                          widget.ascEvent.eventLocation,
-                                      style: const TextStyle(
-                                          color: Colors.black87, fontSize: 14),
-                                    ),
-                                  if (widget.ascEvent.eventLocation.isNotEmpty)
                                     SizedBox(height: screenHeight * 0.006),
-                                ],
-                              );
-                            }),
+                                    if (widget.ascEvent.topic != null &&
+                                        widget.ascEvent.topic!.isNotEmpty)
+                                      Text(
+                                        "Track ${widget.ascEvent.track == null ? '' : widget.ascEvent.track!}: ${widget.ascEvent.topic!}",
+                                        style: const TextStyle(
+                                          color: Colors.black87,
+                                          fontSize: 14,
+                                        ),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                    SizedBox(height: screenHeight * 0.006),
+                                    if (widget
+                                        .ascEvent
+                                        .eventLocation
+                                        .isNotEmpty)
+                                      Text(
+                                        "Location: " +
+                                            widget.ascEvent.eventLocation,
+                                        style: const TextStyle(
+                                          color: Colors.black87,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    if (widget
+                                        .ascEvent
+                                        .eventLocation
+                                        .isNotEmpty)
+                                      SizedBox(height: screenHeight * 0.006),
+                                  ],
+                                );
+                              },
+                            ),
                             Padding(
-                              padding:
-                                  EdgeInsets.only(top: screenHeight * 0.015),
+                              padding: EdgeInsets.only(
+                                top: screenHeight * 0.015,
+                              ),
                               child: ElevatedButton(
                                 onPressed: () {
                                   setState(() {
-                                    if (context
-                                        .read<AppState>()
-                                        .isCheckedIn(widget.ascEvent)) {
-                                      context
-                                          .read<AppState>()
-                                          .checkOutOf(widget.ascEvent);
+                                    if (context.read<AppState>().isCheckedIn(
+                                      widget.ascEvent,
+                                    )) {
+                                      context.read<AppState>().checkOutOf(
+                                        widget.ascEvent,
+                                      );
                                     } else {
-                                      context
-                                          .read<AppState>()
-                                          .checkInto(widget.ascEvent);
+                                      context.read<AppState>().checkInto(
+                                        widget.ascEvent,
+                                      );
                                     }
                                   });
                                 },
@@ -1263,9 +1378,10 @@ class _AscEventPopUpState extends State<ascEventPopUp> {
                                     screenWidth * 0.5,
                                     screenHeight * 0.05,
                                   ),
-                                  backgroundColor: context
-                                          .watch<AppState>()
-                                          .isCheckedIn(widget.ascEvent)
+                                  backgroundColor:
+                                      context.watch<AppState>().isCheckedIn(
+                                        widget.ascEvent,
+                                      )
                                       ? Colors.grey
                                       : AppColors.calPolyGreen,
                                   shape: const RoundedRectangleBorder(
@@ -1276,14 +1392,17 @@ class _AscEventPopUpState extends State<ascEventPopUp> {
                                     vertical: screenHeight * .008,
                                   ),
                                 ),
-                                child: context
-                                        .watch<AppState>()
-                                        .isCheckedIn(widget.ascEvent)
+                                child:
+                                    context.watch<AppState>().isCheckedIn(
+                                      widget.ascEvent,
+                                    )
                                     ? Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          const Icon(Icons.check,
-                                              color: Colors.black),
+                                          const Icon(
+                                            Icons.check,
+                                            color: Colors.black,
+                                          ),
                                           const SizedBox(width: 6.5),
                                           Flexible(
                                             child: AutoSizeText(
@@ -1315,11 +1434,14 @@ class _AscEventPopUpState extends State<ascEventPopUp> {
                                 .trim()
                                 .isNotEmpty)
                               Padding(
-                                padding:
-                                    EdgeInsets.only(top: screenHeight * 0.01),
+                                padding: EdgeInsets.only(
+                                  top: screenHeight * 0.01,
+                                ),
                                 child: TextButton.icon(
-                                  icon: const Icon(Icons.picture_as_pdf,
-                                      size: 18),
+                                  icon: const Icon(
+                                    Icons.picture_as_pdf,
+                                    size: 18,
+                                  ),
                                   label: const Text('Open presentation'),
                                   onPressed: () {
                                     // Use ! because we know it's not null/empty due to the 'if' check above
@@ -1327,26 +1449,29 @@ class _AscEventPopUpState extends State<ascEventPopUp> {
                                         widget.ascEvent.presentationLink!;
                                     Navigator.of(context).push(
                                       MaterialPageRoute(
-                                        builder: (context) => PdfViewPage(
-                                          pdf: fetchPdf(pdfPath),
-                                        ),
+                                        builder: (context) =>
+                                            PdfViewPage(pdf: fetchPdf(pdfPath)),
                                       ),
                                     );
                                   },
                                   onLongPress: () => _copyToClipboard(
-                                      'Presentation link',
-                                      widget.ascEvent.presentationLink!.trim()),
+                                    'Presentation link',
+                                    widget.ascEvent.presentationLink!.trim(),
+                                  ),
                                 ),
                               ),
                             if ((widget.ascEvent.paperPDFLink ?? '')
                                 .trim()
                                 .isNotEmpty)
                               Padding(
-                                padding:
-                                    EdgeInsets.only(top: screenHeight * 0.01),
+                                padding: EdgeInsets.only(
+                                  top: screenHeight * 0.01,
+                                ),
                                 child: TextButton.icon(
-                                  icon: const Icon(Icons.picture_as_pdf,
-                                      size: 18),
+                                  icon: const Icon(
+                                    Icons.picture_as_pdf,
+                                    size: 18,
+                                  ),
                                   label: const Text('Open Paper'),
                                   onPressed: () {
                                     // Use ! because we know it's not null/empty due to the 'if' check above
@@ -1354,15 +1479,15 @@ class _AscEventPopUpState extends State<ascEventPopUp> {
                                         widget.ascEvent.paperPDFLink!;
                                     Navigator.of(context).push(
                                       MaterialPageRoute(
-                                        builder: (context) => PdfViewPage(
-                                          pdf: fetchPdf(pdfPath),
-                                        ),
+                                        builder: (context) =>
+                                            PdfViewPage(pdf: fetchPdf(pdfPath)),
                                       ),
                                     );
                                   },
                                   onLongPress: () => _copyToClipboard(
-                                      'Paper link',
-                                      widget.ascEvent.paperPDFLink!.trim()),
+                                    'Paper link',
+                                    widget.ascEvent.paperPDFLink!.trim(),
+                                  ),
                                 ),
                               ),
                           ],
@@ -1392,10 +1517,7 @@ class _AscEventPopUpState extends State<ascEventPopUp> {
                   const SizedBox(height: 5),
                   Text(
                     widget.ascEvent.presenters ?? 'No Presenters Info',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14.0,
-                    ),
+                    style: const TextStyle(color: Colors.white, fontSize: 14.0),
                     softWrap: true,
                   ),
                   const SizedBox(height: 4),
@@ -1416,10 +1538,7 @@ class _AscEventPopUpState extends State<ascEventPopUp> {
                   const SizedBox(height: 5),
                   Text(
                     widget.ascEvent.moderator ?? 'No Moderator Info',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14.0,
-                    ),
+                    style: const TextStyle(color: Colors.white, fontSize: 14.0),
                     softWrap: true,
                   ),
                   const SizedBox(height: 4),
@@ -1438,15 +1557,12 @@ class _AscEventPopUpState extends State<ascEventPopUp> {
                   const SizedBox(height: 5),
                   Text(
                     widget.ascEvent.description ?? 'No Description Info',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14.0,
-                    ),
+                    style: const TextStyle(color: Colors.white, fontSize: 14.0),
                     softWrap: true,
                   ),
                   const SizedBox(height: 4),
                   const Divider(),
-                ]
+                ],
                 // Builder(builder: (_) {
                 //   // final raw = widget.ascEvent.presenters ?? '';
                 //   // final items = raw.split('|').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
